@@ -455,6 +455,11 @@ void writeFuseIni(const std::string& outputPath, const char* data = nullptr) {
 
 
 void fuseDumpToIni(const std::string& outputPath = FUSE_DATA_INI_PATH) {
+#ifdef __SWITCH2__
+    if (isFile(outputPath)) return;
+    writeFuseIni(outputPath);
+    return;
+#else
     if (isFile(outputPath)) return;
 
     u64 pid = 0;
@@ -503,6 +508,7 @@ void fuseDumpToIni(const std::string& outputPath = FUSE_DATA_INI_PATH) {
 
     svcCloseHandle(debug);
     writeFuseIni(outputPath);
+#endif
 }
 
 
@@ -983,6 +989,9 @@ static std::string resolveWildcardFromKnownPath(
  * the controllers.
  */
 [[gnu::noinline]] void powerOffAllControllers() {
+#ifdef __SWITCH2__
+    return;
+#else
     Result rc;
     static s32 g_connected_count = 0;
     static BtdrvAddress g_addresses[8] = {};
@@ -1017,6 +1026,7 @@ static std::string resolveWildcardFromKnownPath(
     
     // Exit Bluetooth manager
     btmExit();
+#endif
 }
 
 
