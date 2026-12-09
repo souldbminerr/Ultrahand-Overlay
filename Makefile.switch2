@@ -93,12 +93,16 @@ CFLAGS += -DUSING_WIDGET_DIRECTIVE=1
 # Enable Logging
 CFLAGS += -DUSING_LOGGING_DIRECTIVE=1
 
+# Switch 2 VI2 backend (source/vi2_backend.cpp). Without curl, downloads are disabled.
+CFLAGS += -DULTRAHAND_LIBINJECT_BACKEND=1
+CFLAGS += -DULTRAHAND_NO_CURL=1
+
 # FPS Indicator (for debugging)
 #CFLAGS += -DUSING_FPS_INDICATOR_DIRECTIVE=1
 
 # Live logging: live_logging.log (startup, frame-time and wallpaper lines; config.ini live_logging=1).
 # Test builds only: leave commented for release builds.
-#CFLAGS += -DUSING_LIVE_LOGGING_DIRECTIVE=1
+CFLAGS += -DUSING_LIVE_LOGGING_DIRECTIVE=1
 
 # Targeted speed optimizations
 #CFLAGS += -DTESLA_TARGETED_SPEED
@@ -118,10 +122,12 @@ LDFLAGS += -Wl,-wrap,__cxa_throw \
 CXXFLAGS := $(CFLAGS) -std=c++23 -Wno-dangling-else -ffast-math -fno-finite-math-only -fno-unwind-tables -fno-asynchronous-unwind-tables 
 
 ASFLAGS := $(ARCH)
-LDFLAGS += -specs=$(DEVKITPRO)/libnx/switch.specs $(ARCH) -Wl,-Map,$(notdir $*.map)
+LDFLAGS += -specs=$(LIBNX)/switch.specs $(ARCH) -Wl,-Map,$(notdir $*.map)
 
 # Essential libraries for Ultrahand Overlay
-LIBS := -lcurl -lz -lminizip -lmbedtls -lmbedx509 -lmbedcrypto -lnx
+# libounce_core is libounce without mimalloc, whose fixed costs do not fit the few
+# MiB this overlay has: with -lnx (mimalloc), allocations fail and glyphs go missing.
+LIBS := -lcurl -lz -lminizip -lmbedtls -lmbedx509 -lmbedcrypto -lounce_core -lm
 
 CXXFLAGS += -fno-exceptions -ffunction-sections -fdata-sections -fno-rtti
 LDFLAGS += -Wl,--as-needed -Wl,--gc-sections
@@ -186,8 +192,11 @@ export VPATH := $(foreach dir,$(SOURCES),$(CURDIR)/$(dir)) \
 
 export DEPSDIR := $(CURDIR)/$(BUILD)
 
-CFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
-CPPFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
+# Switch 1 reboot-to-payload code, replaced by common/switch2_payload_stubs.cpp
+S1_ONLY := ams_bpc.c payload.cpp reboot_to_payload.c rtc_r2p.cpp
+
+CFILES := $(filter-out $(S1_ONLY),$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c))))
+CPPFILES := $(filter-out $(S1_ONLY),$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp))))
 SFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.s)))
 BINFILES := $(foreach dir,$(DATA),$(notdir $(wildcard $(dir)/*.*)))
 
@@ -266,7 +275,7 @@ all: $(BUILD)
 
 $(BUILD):
 	@[ -d $@ ] || mkdir -p $@
-	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile MAKEFLAGS="$(filter-out -j% -j,$(MAKEFLAGS)) -j"
+	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile.switch2 MAKEFLAGS="$(filter-out -j% -j,$(MAKEFLAGS)) -j"
 
 	@rm -rf out/
 	@mkdir -p out/switch/.overlays/

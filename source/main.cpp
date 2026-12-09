@@ -2177,18 +2177,22 @@ public:
             tableData.clear();
 
             // Get system memory info
-            u64 RAM_Used_system_u, RAM_Total_system_u;
+            u64 RAM_Used_system_u = 0, RAM_Total_system_u = 0;
+        #ifndef __SWITCH2__   // svcGetSystemInfo is not allowed for a Switch 2 plugin
             svcGetSystemInfo(&RAM_Used_system_u, 1, INVALID_HANDLE, 2);
             svcGetSystemInfo(&RAM_Total_system_u, 0, INVALID_HANDLE, 2);
+        #endif
             
             char ramString[24];
             const float freeRamMB = static_cast<float>(RAM_Total_system_u - RAM_Used_system_u) / (1024.0f * 1024.0f);
             snprintf(ramString, sizeof(ramString), "%.2f MB %s", freeRamMB, FREE.c_str());
             
-            const char* ramColor = freeRamMB >= 9.0f ? "healthy_ram" : (freeRamMB >= 5.0f ? "neutral_ram" : "bad_ram");
+            [[maybe_unused]] const char* ramColor = freeRamMB >= 9.0f ? "healthy_ram" : (freeRamMB >= 5.0f ? "neutral_ram" : "bad_ram");
             
             auto* systemMemoryHeader = new tsl::elm::CategoryHeader(SYSTEM_RAM);
+        #ifndef __SWITCH2__
             systemMemoryHeader->setValue(ramString, getRawColor(ramColor, tsl::infoTextColor));
+        #endif
             list->addItem(systemMemoryHeader);
             
             // Overlay Memory options: 4 / 6 / 8 / 10 MB always, plus the custom size
@@ -9843,7 +9847,9 @@ public:
             executeIniCommands(PACKAGE_PATH + EXIT_PACKAGE_FILENAME, "exit");
         pendingExitPackage.store(false, std::memory_order_release); // consumed
 
+#ifndef ULTRAHAND_NO_CURL
         curl_global_cleanup(); // safe cleanup
+#endif
     }
     
 };
@@ -9862,7 +9868,14 @@ public:
  * @param argv An array of C-style strings representing command-line arguments.
  * @return The application's exit code.
  */
+#ifdef ULTRAHAND_LIBINJECT_BACKEND
+extern "C" void uhOunceInitServices(void);
+extern "C" void uhOunceExitServices(void);
+extern "C" int ultrahandOunceMain(int argc, char* argv[]) {
+    uhOunceInitServices();
+#else
 int main(int argc, char* argv[]) {
+#endif
     ult::openCommandInvokedCallback = captureOpenReturnContext;
 
     for (u8 arg = 0; arg < argc; arg++) {
@@ -9890,5 +9903,11 @@ int main(int argc, char* argv[]) {
             }
         }
     }
+#ifdef ULTRAHAND_LIBINJECT_BACKEND
+    const int rc = tsl::loop<Overlay, tsl::impl::LaunchFlags::None>(argc, argv);
+    uhOunceExitServices();
+    return rc;
+#else
     return tsl::loop<Overlay, tsl::impl::LaunchFlags::None>(argc, argv);
+#endif
 }

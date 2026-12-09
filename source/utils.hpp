@@ -58,8 +58,13 @@ std::atomic<bool> goBackAfter{false};
 std::atomic<bool> refreshReturnAfter{false};
 std::atomic<bool> triggerReturnToPackages{false};
 
+#ifdef __SWITCH2__
+std::atomic<bool> usingErista{false};
+std::atomic<bool> usingMariko{false};
+#else
 std::atomic<bool> usingErista{util::IsErista()};
 std::atomic<bool> usingMariko{util::IsMariko()};
+#endif
 
 // Device info globals
 static char amsVersion[12];
@@ -760,10 +765,18 @@ const char* getStorageInfo(const std::string& storageType) {
     Result result;
 
     // Open the appropriate file system based on storage type
+#ifdef __SWITCH2__
+    if (storageType == "emmc") {
+        buffer[0] = '\0';
+        return buffer;
+    } else if (storageType == "sdmc")
+        result = fsOpenSdCardFileSystem(&fs);
+#else
     if (storageType == "emmc")
         result = fsOpenBisFileSystem(&fs, FsBisPartitionId_User, "");
     else if (storageType == "sdmc")
         result = fsOpenContentStorageFileSystem(&fs, FsContentStorageId_SdCard);
+#endif
     else
         return buffer;
 
@@ -801,6 +814,23 @@ const char* getStorageInfo(const std::string& storageType) {
 
 
 void unpackDeviceInfo() {
+#ifdef __SWITCH2__
+    // No spl, Hekate or fuse access on Switch 2 (from okaihen's Ultrahand port).
+    SetSysFirmwareVersion fw{};
+    if (R_SUCCEEDED(setsysGetFirmwareVersion(&fw))) {
+        snprintf(hosVersion, sizeof(hosVersion), "%u.%u.%u", fw.major, fw.minor, fw.micro);
+    } else {
+        snprintf(hosVersion, sizeof(hosVersion), "20.x");
+    }
+    snprintf(amsVersion, sizeof(amsVersion), "kaiHEN");
+    usingEmunand = false;
+    hekateVersion = UNAVAILABLE_SELECTION;
+    const std::string ns2LoaderVer = cleanVersionLabel(loaderInfo);
+    ovlloaderVersion = ns2LoaderVer.empty() ? UNAVAILABLE_SELECTION : ns2LoaderVer;
+    memorySize = "12 GB";
+    is8GBEnabled = true;
+    return;
+#endif
     u64 packed_version;
     splGetConfig((SplConfigItem)2, &packed_version);
     getMemoryType(packed_version, memoryVendor, memoryModel, memorySize);   // unknown: left as they are
