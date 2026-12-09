@@ -8723,10 +8723,14 @@ public:
                 constexpr const char packageContent[] =
                     "[Controls]\n[  Sleep Mode]\nhibernate\nexit\n\n"
                     "[  Shutdown - ]\n;hold=true\nshutdown\n\n"
+#ifdef __SWITCH2__   // no hekate or payloads on Switch 2: only a plain reboot
+                    "[  Reboot]\nreboot\n\n"
+#else
                     "[*  Reboot To]\n[*Boot Entry]\nini_file_source /bootloader/hekate_ipl.ini\nfilter config\nreboot boot '{ini_file_source(*)}'\n"
                     "[*INI Entry]\nini_file_source /bootloader/ini/*.ini\nfilter config\nreboot ini '{ini_file_source(*)}'\n"
                     "[gap]\n;mode=table\n;background=false\n;gap=20\n"
                     "[  hekate]\nreboot HEKATE\n[  hekate UMS]\nreboot UMS\n[  Reboot]\nreboot\n\n"
+#endif
                     "[Controls]\n[Brightness]\n;mode=trackbar\n;device_state=handheld\n;units=%\n;icon={BRIGHTNESS}\n;show_label=false\n;on_every_tick=true\n;value={backlight}\nbacklight {value}\n\n"
                     "[Volume]\n;mode=trackbar\n;device_state=handheld\n;units=%\n;icon={VOLUME}\n;show_label=false\n;on_every_tick=true\n;value={volume}\nvolume {value}\n\n"
                     "[Airplane Mode]\n;mode=toggle\n;toggle_state_condition=matching_val {airplane_state} on\non:\nairplane on\noff:\nairplane off\n";
