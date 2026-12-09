@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Standalone Switch 2 host for the ULTRAHAND_LIBINJECT_BACKEND build: ovlmenu.ovl
+// Standalone Switch 2 host for the ULTRAHAND_OUNCE_BACKEND build: ovlmenu.ovl
 // is loaded by nx-ovlloader and hosts its own VI2 surface.
 //
 // Ported from okaihen:
@@ -13,7 +13,7 @@
 //   - layer positions are scaled from Tesla's 1920x1080 space to 1280x720;
 //   - Ultrahand's configured combo opens the menu, as well as okaihen's two;
 //   - Ultrahand gets no buttons while hidden, or until the combo is released.
-#ifdef ULTRAHAND_LIBINJECT_BACKEND
+#ifdef ULTRAHAND_OUNCE_BACKEND
 
 #include <switch.h>
 
@@ -665,4 +665,4 @@ int main(int argc, char* argv[]) {
     return rc;
 }
 
-#endif // ULTRAHAND_LIBINJECT_BACKEND
+#endif // ULTRAHAND_OUNCE_BACKEND
